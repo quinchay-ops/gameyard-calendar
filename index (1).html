@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Yard Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1a12;--ink:#eef3e8;--mut:#9db0a2;--lime:#c6f432;--glass:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--pickle:#3b82f6;--intimate:#f5c518;--gaz:#c6f432;--r:16px}
+*{box-sizing:border-box;margin:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;
+background-image:radial-gradient(600px 400px at 85% -5%,rgba(198,244,50,.16),transparent),radial-gradient(500px 500px at -10% 40%,rgba(59,130,246,.12),transparent),linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:auto,auto,36px 36px,36px 36px;background-attachment:fixed}
+.serif{font-family:'Playfair Display',Georgia,serif;font-style:italic;font-weight:600}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(14px)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--glass);border-radius:12px;padding:8px 14px;transition:.15s}
+button:hover{border-color:var(--lime)}
+.pri{background:var(--lime);color:#0b1a12;border-color:var(--lime);font-weight:600}
+input,select,textarea{width:100%;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-top:4px}
+input:focus,select:focus,textarea:focus{outline:1px solid var(--lime)}
+label{font-size:12px;color:var(--mut);display:block;margin-top:10px}
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}
+#login form{width:min(380px,100%);padding:30px}
+#login h1{font-size:34px;line-height:1.1}
+.tag{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--lime)}
+#err{color:#ff8b8b;font-size:13px;min-height:18px;margin-top:8px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;position:sticky;top:0;z-index:5;background:rgba(11,26,18,.7);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+header h1{font-size:22px}
+.tabs{display:flex;gap:6px;padding:4px;border-radius:14px}
+.tabs button{border:0;background:none;color:var(--mut)}
+.tabs button.on{background:var(--lime);color:#0b1a12;font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:18px}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.bar .sp{flex:1}
+.bar h2{font-size:24px;min-width:170px;text-align:center}
+.bar select,.bar input{width:auto;margin:0}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dow div{text-align:center;font-size:11px;color:var(--mut);padding:4px;text-transform:uppercase;letter-spacing:.1em}
+.day{min-height:92px;padding:6px;text-align:left;border-radius:12px;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.day.out{opacity:.3}.day.today{border-color:var(--lime);box-shadow:0 0 0 1px var(--lime) inset}
+.day b{font-size:13px;font-weight:500}
+.chip{font-size:10.5px;padding:2px 6px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#0b1a12;font-weight:600}
+.t-pickle{background:var(--pickle);color:#fff}.t-intimate{background:var(--intimate)}.t-gazebo{background:var(--gaz)}.t-other{background:#d9dfd5}
+.more{font-size:10px;color:var(--mut)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:14px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:14px;z-index:10}
+#modal.open{display:flex}
+#panel{width:min(520px,100%);max-height:92vh;overflow:auto;padding:22px;background:#12261b}
+.ev{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:12px;margin-top:8px;border:1px solid var(--line)}
+.ev .bar-c{width:5px;align-self:stretch;border-radius:4px}
+.ev small{color:var(--mut);display:block}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ctable{display:grid;grid-template-columns:96px repeat(4,1fr);gap:6px}
+.ch{text-align:center;font-size:12px;padding:8px 2px;font-weight:600}
+.ch small{display:block;color:var(--mut);font-weight:400}
+.sec{grid-column:1/-1;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--lime);padding:12px 4px 2px}
+.tm{font-size:11.5px;line-height:1.35;color:var(--mut);display:flex;align-items:center}
+.cell{height:46px;padding:0;border-radius:12px;font-size:11px;font-weight:600;border:1px dashed var(--line);background:rgba(255,255,255,.03);color:#0b1a12}
+.cell.pickle{background:var(--pickle);border:1px solid var(--pickle);color:#fff}
+.cell.intimate{background:var(--intimate);border:1px solid var(--intimate)}
+#sync{font-size:11px;color:var(--mut)}
+@media(max-width:640px){main{padding:10px}.day{min-height:62px;padding:4px}.chip{font-size:0;height:6px;padding:0;width:100%}.more{display:none}.ctable{grid-template-columns:78px repeat(4,1fr);gap:4px}.bar h2{font-size:19px;min-width:0}header h1{font-size:17px}#sync{display:none}}
+</style>
+</head>
+<body>
+<div id="login"><form class="glass" id="lf">
+<div class="tag">Game Yard</div><h1 class="serif">Game Yard Calendar</h1>
+<label>Username</label><input id="u" autocomplete="username" required>
+<label>Password</label><input id="p" type="password" autocomplete="current-password" required>
+<div id="err"></div><button class="pri" style="width:100%;margin-top:6px">Log in</button>
+</form></div>
+
+<div id="app" hidden>
+<header><h1 class="serif">Game Yard Calendar</h1>
+<div class="tabs glass"><button id="tc" class="on">Calendar</button><button id="tk">Courts</button></div>
+<div><span id="sync"></span> <button id="out">Log out</button></div></header>
+<main>
+<section id="cal">
+<div class="bar"><button id="pm">‹</button><h2 class="serif" id="mt"></h2><button id="nm">›</button>
+<select id="ms"></select><select id="ys"></select><button id="td">Today</button></div>
+<div class="dow"></div><div class="grid" id="g"></div>
+<div class="legend"><span><i style="background:var(--pickle)"></i>Pickle party</span><span><i style="background:var(--intimate)"></i>Intimate party</span><span><i style="background:var(--gaz)"></i>Gazebo event</span><span><i style="background:#d9dfd5"></i>Other</span></div>
+</section>
+<section id="ct" hidden>
+<div class="bar"><button id="pd">‹</button><input type="date" id="cd" min="2026-01-01"><button id="nd">›</button><button id="ctd">Today</button><span class="sp"></span>
+<span class="legend" style="margin:0"><span><i style="background:var(--pickle)"></i>Pickle</span><span><i style="background:var(--intimate)"></i>Intimate</span><span><i style="border:1px dashed var(--mut)"></i>Open</span></span></div>
+<p style="font-size:12px;color:var(--mut);margin-bottom:10px">Tap a slot to cycle: open → pickle party → intimate party → open.</p>
+<div class="ctable glass" style="padding:10px" id="ctab"></div>
+</section>
+</main></div>
+
+<div id="modal"><div id="panel" class="glass">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 class="serif" id="dt"></h2><button id="x">✕</button></div>
+<div id="evs"></div>
+<form id="ef"><label>Event title</label><input id="et" required maxlength="80">
+<div class="row2"><div><label>Type</label><select id="ety"><option value="pickle">Pickle party</option><option value="intimate">Intimate party</option><option value="gazebo">Gazebo event</option><option value="other">Other</option></select></div>
+<div><label id="gl">Gazebo (1–6)</label><select id="eg"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div></div>
+<div class="row2"><div><label>Start</label><input type="time" id="es"></div><div><label>End</label><input type="time" id="ee"></div></div>
+<label>Notes</label><textarea id="en" rows="2" maxlength="300"></textarea>
+<button class="pri" style="width:100%;margin-top:14px">Add event</button></form>
+</div></div>
+
+<script>
+// ===== CONFIG: paste your Firebase Realtime Database URL to share data across devices =====
+const DB_URL = ""; // e.g. "https://game-yard-default-rtdb.asia-southeast1.firebasedatabase.app"
+const AUTH_HASH = "c267d4255576f95b6951e705f449cac7a04150bc3331ec39f62d7cc3b99cdb74";
+const $ = id => document.getElementById(id);
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const TYPES = {pickle:"Pickle party",intimate:"Intimate party",gazebo:"Gazebo event",other:"Other"};
+const pad = n => String(n).padStart(2,"0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fmt = t => { if(!t) return ""; let [h,m]=t.split(":").map(Number); return `${h%12||12}:${pad(m)} ${h<12?"AM":"PM"}`; };
+let S = {events:{}, courts:{}}, view = new Date(), sel = null, courtDay = ymd(new Date());
+if (view < new Date(2026,0,1)) view = new Date(2026,0,1);
+view = new Date(view.getFullYear(), view.getMonth(), 1);
+
+// ===== storage: Firebase REST (shared) or localStorage (this device only) =====
+async function sha(s){ const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
+async function load(){
+  try{
+    if(DB_URL){ const r = await fetch(DB_URL+"/gy.json"); const d = await r.json()||{}; S = {events:d.events||{}, courts:d.courts||{}}; $("sync").textContent="● live"; }
+    else { S = JSON.parse(localStorage.getItem("gy")||'{"events":{},"courts":{}}'); $("sync").textContent="○ this device only"; }
+  }catch(e){ $("sync").textContent="⚠ offline"; }
+}
+async function put(path, val){
+  const set = (o,p,v)=>{ const k=p.split("/"); let c=o; k.slice(0,-1).forEach(x=>c=c[x]=c[x]||{}); v===null?delete c[k.at(-1)]:c[k.at(-1)]=v; };
+  set(S, path, val);
+  if(DB_URL){ try{ await fetch(`${DB_URL}/gy/${path}.json`,{method:val===null?"DELETE":"PUT",body:JSON.stringify(val)}); }catch(e){ $("sync").textContent="⚠ not saved"; } }
+  else localStorage.setItem("gy", JSON.stringify(S));
+}
+setInterval(async()=>{ if(!$("app").hidden && !$("modal").classList.contains("open")){ await load(); draw(); } }, 5000);
+
+// ===== login =====
+$("lf").onsubmit = async e => { e.preventDefault();
+  if(await sha($("u").value.trim()+":"+$("p").value)===AUTH_HASH){ localStorage.setItem("gyauth",AUTH_HASH); start(); }
+  else $("err").textContent="Wrong username or password."; };
+$("out").onclick = () => { localStorage.removeItem("gyauth"); location.reload(); };
+async function start(){ $("login").hidden=true; $("app").hidden=false; await load(); draw(); }
+if(localStorage.getItem("gyauth")===AUTH_HASH) start();
+
+// ===== tabs =====
+function tab(c){ $("cal").hidden=!c; $("ct").hidden=c; $("tc").classList.toggle("on",c); $("tk").classList.toggle("on",!c); draw(); }
+$("tc").onclick=()=>tab(true); $("tk").onclick=()=>tab(false);
+document.querySelector(".dow").innerHTML = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>`<div>${d}</div>`).join("");
+$("ms").innerHTML = MONTHS.map((m,i)=>`<option value="${i}">${m}</option>`).join("");
+$("ys").innerHTML = Array.from({length:15},(_,i)=>`<option>${2026+i}</option>`).join("");
+$("ms").onchange=$("ys").onchange=()=>{ view=new Date(+$("ys").value,+$("ms").value,1); draw(); };
+$("pm").onclick=()=>{ if(view>new Date(2026,0,1)){ view=new Date(view.getFullYear(),view.getMonth()-1,1); draw(); } };
+$("nm").onclick=()=>{ if(view.getFullYear()<2040||view.getMonth()<11){ view=new Date(view.getFullYear(),view.getMonth()+1,1); draw(); } };
+$("td").onclick=()=>{ const n=new Date(); view=new Date(Math.max(n,new Date(2026,0,1))); view=new Date(view.getFullYear(),view.getMonth(),1); draw(); };
+
+// ===== calendar =====
+function evList(k){ return Object.entries(S.events[k]||{}).map(([id,v])=>({id,...v})).sort((a,b)=>(a.s||"").localeCompare(b.s||"")); }
+function drawCal(){
+  $("mt").textContent=`${MONTHS[view.getMonth()]} ${view.getFullYear()}`; $("ms").value=view.getMonth(); $("ys").value=view.getFullYear();
+  const first=new Date(view.getFullYear(),view.getMonth(),1), start=new Date(first); start.setDate(1-first.getDay());
+  const today=ymd(new Date()); let h="";
+  for(let i=0;i<42;i++){ const d=new Date(start); d.setDate(start.getDate()+i); const k=ymd(d), ev=evList(k);
+    h+=`<button class="glass day ${d.getMonth()!==view.getMonth()?"out":""} ${k===today?"today":""}" data-k="${k}"><b>${d.getDate()}</b>`+
+      ev.slice(0,3).map(e=>`<span class="chip t-${e.t}">${e.s?fmt(e.s)+" ":""}${esc(e.n)}</span>`).join("")+(ev.length>3?`<span class="more">+${ev.length-3} more</span>`:"")+`</button>`; }
+  $("g").innerHTML=h; $("g").querySelectorAll(".day").forEach(b=>b.onclick=()=>openDay(b.dataset.k));
+}
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function openDay(k){ sel=k; const d=new Date(k+"T00:00:00");
+  $("dt").textContent=d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"}); renderEvs(); $("modal").classList.add("open"); }
+function renderEvs(){ const ev=evList(sel);
+  $("evs").innerHTML = ev.length? ev.map(e=>`<div class="ev"><span class="bar-c t-${e.t}"></span><div style="flex:1"><b>${esc(e.n)}</b><small>${TYPES[e.t]}${e.g?" · Gazebo "+e.g:""}${e.s?" · "+fmt(e.s)+(e.e?" – "+fmt(e.e):""):""}</small>${e.o?`<small>${esc(e.o)}</small>`:""}</div><button data-d="${e.id}">Delete</button></div>`).join("") : `<p style="color:var(--mut);margin-top:10px;font-size:14px">No events on this day yet.</p>`;
+  $("evs").querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{ if(confirm("Delete this event?")){ await put(`events/${sel}/${b.dataset.d}`,null); renderEvs(); drawCal(); } }); }
+$("ef").onsubmit=async e=>{ e.preventDefault(); const id=Date.now().toString(36);
+  await put(`events/${sel}/${id}`,{n:$("et").value.trim(),t:$("ety").value,g:$("eg").value,s:$("es").value,e:$("ee").value,o:$("en").value.trim()});
+  $("ef").reset(); renderEvs(); drawCal(); };
+$("x").onclick=()=>$("modal").classList.remove("open");
+$("modal").onclick=e=>{ if(e.target===$("modal")) $("modal").classList.remove("open"); };
+
+// ===== courts =====
+const COURTS=["Court 1","Court 2","Court 3","Court 4"];
+const SECS=[["Morning",6,12],["Afternoon",12,18],["Evening",18,24],["Late night",24,26]];
+function drawCourts(){
+  $("cd").value=courtDay; let h=`<div class="ch">Time<small>AM / PM</small></div>`+COURTS.map(c=>`<div class="ch">${c}</div>`).join("");
+  const day=S.courts[courtDay]||{};
+  SECS.forEach(([n,a,b])=>{ h+=`<div class="sec">${n}</div>`;
+    for(let t=a;t<b;t++){ const f=x=>`${(x%24)%12||12}:00 ${(x%24)<12?"AM":"PM"}`;
+      h+=`<div class="tm">${f(t)}<br>to ${f(t+1)}</div>`+COURTS.map((_,c)=>{ const v=(day[t]||{})[c]||""; return `<button class="cell ${v}" data-t="${t}" data-c="${c}">${v?TYPES[v].split(" ")[0]:""}</button>`; }).join(""); } });
+  $("ctab").innerHTML=h;
+  $("ctab").querySelectorAll(".cell").forEach(b=>b.onclick=async()=>{ const t=b.dataset.t,c=b.dataset.c,cur=(((S.courts[courtDay]||{})[t])||{})[c]||"";
+    const nx={"":"pickle",pickle:"intimate",intimate:null}[cur]; await put(`courts/${courtDay}/${t}/${c}`,nx); drawCourts(); });
+}
+const shift=n=>{ const d=new Date(courtDay+"T00:00:00"); d.setDate(d.getDate()+n); if(d>=new Date(2026,0,1)){ courtDay=ymd(d); drawCourts(); } };
+$("pd").onclick=()=>shift(-1); $("nd").onclick=()=>shift(1); $("ctd").onclick=()=>{ courtDay=ymd(new Date()); drawCourts(); };
+$("cd").onchange=e=>{ if(e.target.value){ courtDay=e.target.value; drawCourts(); } };
+function draw(){ $("cal").hidden?drawCourts():drawCal(); }
+</script>
+</body>
+</html>
