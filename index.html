@@ -35,12 +35,18 @@ main{max-width:1100px;margin:0 auto;padding:18px}
 .bar .sp{flex:1}
 .bar h2{font-size:24px;min-width:170px;text-align:center}
 .bar select,.bar input{width:auto;margin:0}
-.dow,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .dow div{text-align:center;font-size:11px;color:var(--mut);padding:4px;text-transform:uppercase;letter-spacing:.1em}
-.day{min-height:92px;padding:6px;text-align:left;border-radius:12px;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.day{min-width:0;min-height:92px;padding:6px;text-align:left;border-radius:12px;display:flex;flex-direction:column;gap:3px;overflow:hidden}
 .day.out{opacity:.3}.day.today{border-color:var(--lime);box-shadow:0 0 0 1px var(--lime) inset}
 .day b{font-size:13px;font-weight:500}
-.chip{font-size:10.5px;padding:2px 6px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#0b1a12;font-weight:600}
+.chip{font-size:10px;line-height:1.15;padding:2px 5px;border-radius:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;color:#0b1a12;font-weight:600}
+[hidden]{display:none!important}
+.hm{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:760px;margin:6vh auto 0}
+.hm button{padding:38px 20px;border-radius:22px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.hm button:hover{box-shadow:0 0 0 1px var(--lime) inset,0 0 30px rgba(198,244,50,.12)}
+.hm .ic{font-size:40px}.hm b{font-size:26px}.hm small{color:var(--mut);font-size:13px}
+.hw{text-align:center;margin-top:4vh}.hw h2{font-size:30px}.hw p{color:var(--mut);margin-top:6px}
 .t-pickle{background:var(--pickle);color:#fff}.t-intimate{background:var(--intimate)}.t-gazebo{background:var(--gaz)}.t-other{background:#d9dfd5}
 .more{font-size:10px;color:var(--mut)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:14px}
@@ -61,7 +67,7 @@ main{max-width:1100px;margin:0 auto;padding:18px}
 .cell.pickle{background:var(--pickle);border:1px solid var(--pickle);color:#fff}
 .cell.intimate{background:var(--intimate);border:1px solid var(--intimate)}
 #sync{font-size:11px;color:var(--mut)}
-@media(max-width:640px){main{padding:10px}.day{min-height:62px;padding:4px}.chip{font-size:0;height:6px;padding:0;width:100%}.more{display:none}.ctable{grid-template-columns:78px repeat(4,1fr);gap:4px}.bar h2{font-size:19px;min-width:0}header h1{font-size:17px}#sync{display:none}}
+@media(max-width:640px){main{padding:10px}.day{min-height:78px;padding:3px;gap:2px}.day b{font-size:11px}.chip{font-size:8.5px;padding:1px 3px;border-radius:4px}.chip .tm2{display:none}.more{font-size:8px}.hm{grid-template-columns:1fr;margin-top:3vh}.hm button{padding:28px 16px}.ctable{grid-template-columns:78px repeat(4,1fr);gap:4px}.bar h2{font-size:19px;min-width:0}header h1{font-size:17px}#sync{display:none}}
 </style>
 </head>
 <body>
@@ -74,10 +80,12 @@ main{max-width:1100px;margin:0 auto;padding:18px}
 
 <div id="app" hidden>
 <header><h1 class="serif">Game Yard Calendar</h1>
-<div class="tabs glass"><button id="tc" class="on">Calendar</button><button id="tk">Courts</button></div>
-<div><span id="sync"></span> <button id="out">Log out</button></div></header>
+<div class="tabs glass" id="tabs" hidden><button id="tc" class="on">Calendar</button><button id="tk">Courts</button></div>
+<div><span id="sync"></span> <button id="hmb" hidden>⌂ Dashboard</button> <button id="out">Log out</button></div></header>
 <main>
-<section id="cal">
+<section id="home"><div class="hw"><div class="tag">Dashboard</div><h2 class="serif">What would you like to open?</h2><p>Pick one to continue</p></div>
+<div class="hm"><button class="glass" id="hc"><span class="ic">📅</span><b class="serif">Calendar</b><small>Events &amp; marketing schedule</small></button><button class="glass" id="hk"><span class="ic">🏓</span><b class="serif">Courts</b><small>4-court schedule</small></button></div></section>
+<section id="cal" hidden>
 <div class="bar"><button id="pm">‹</button><h2 class="serif" id="mt"></h2><button id="nm">›</button>
 <select id="ms"></select><select id="ys"></select><button id="td">Today</button></div>
 <div class="dow"></div><div class="grid" id="g"></div>
@@ -169,11 +177,7 @@ onAuthStateChanged(auth, user => {
   if (user) {
     $("login").hidden = true;
     $("app").hidden = false;
-
-    // Always bring the dashboard into view immediately after login.
-    window.scrollTo(0, 0);
-    requestAnimationFrame(() => window.scrollTo(0, 0));
-
+    goHome();
     $("sync").textContent = "● connecting";
     if (stopListening) stopListening();
     stopListening = onValue(ref(db, "gy"), snapshot => {
@@ -213,7 +217,9 @@ async function put(path, val) {
 }
 
 // ===== tabs =====
-function tab(c){ $("cal").hidden=!c; $("ct").hidden=c; $("tc").classList.toggle("on",c); $("tk").classList.toggle("on",!c); draw(); }
+function goHome(){ $("home").hidden=false; $("cal").hidden=true; $("ct").hidden=true; $("tabs").hidden=true; $("hmb").hidden=true; }
+function tab(c){ $("home").hidden=true; $("tabs").hidden=false; $("hmb").hidden=false; $("cal").hidden=!c; $("ct").hidden=c; $("tc").classList.toggle("on",c); $("tk").classList.toggle("on",!c); draw(); }
+$("hc").onclick=()=>tab(true); $("hk").onclick=()=>tab(false); $("hmb").onclick=goHome;
 $("tc").onclick=()=>tab(true); $("tk").onclick=()=>tab(false);
 document.querySelector(".dow").innerHTML = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>`<div>${d}</div>`).join("");
 $("ms").innerHTML = MONTHS.map((m,i)=>`<option value="${i}">${m}</option>`).join("");
@@ -231,7 +237,7 @@ function drawCal(){
   const today=ymd(new Date()); let h="";
   for(let i=0;i<42;i++){ const d=new Date(start); d.setDate(start.getDate()+i); const k=ymd(d), ev=evList(k);
     h+=`<button class="glass day ${d.getMonth()!==view.getMonth()?"out":""} ${k===today?"today":""}" data-k="${k}"><b>${d.getDate()}</b>`+
-      ev.slice(0,3).map(e=>`<span class="chip t-${e.t}">${e.s?fmt(e.s)+" ":""}${esc(e.n)}</span>`).join("")+(ev.length>3?`<span class="more">+${ev.length-3} more</span>`:"")+`</button>`; }
+      ev.slice(0,3).map(e=>`<span class="chip t-${e.t}">${e.s?`<span class="tm2">${fmt(e.s)} </span>`:""}${esc(e.n)}</span>`).join("")+(ev.length>3?`<span class="more">+${ev.length-3} more</span>`:"")+`</button>`; }
   $("g").innerHTML=h; $("g").querySelectorAll(".day").forEach(b=>b.onclick=()=>openDay(b.dataset.k));
 }
 const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -265,7 +271,7 @@ function drawCourts(){
 const shift=n=>{ const d=new Date(courtDay+"T00:00:00"); d.setDate(d.getDate()+n); if(d>=new Date(2026,0,1)){ courtDay=ymd(d); drawCourts(); } };
 $("pd").onclick=()=>shift(-1); $("nd").onclick=()=>shift(1); $("ctd").onclick=()=>{ courtDay=ymd(new Date()); drawCourts(); };
 $("cd").onchange=e=>{ if(e.target.value){ courtDay=e.target.value; drawCourts(); } };
-function draw(){ $("cal").hidden?drawCourts():drawCal(); }
+function draw(){ if(!$("home").hidden) return; $("cal").hidden?drawCourts():drawCal(); }
 </script>
 </body>
 </html>
