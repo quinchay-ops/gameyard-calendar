@@ -169,6 +169,11 @@ onAuthStateChanged(auth, user => {
   if (user) {
     $("login").hidden = true;
     $("app").hidden = false;
+
+    // Always bring the dashboard into view immediately after login.
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => window.scrollTo(0, 0));
+
     $("sync").textContent = "● connecting";
     if (stopListening) stopListening();
     stopListening = onValue(ref(db, "gy"), snapshot => {
